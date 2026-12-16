@@ -537,7 +537,16 @@ impl Aurora {
         }
 
         // repaint while something is moving
-        if (self.audio.has_track() && !self.audio.is_paused()) || self.scan_rx.is_some() {
+        // When maximized/fullscreen, G-Sync (VRR) can lock the display's refresh rate to our
+        // present rate. Redrawing every frame (paced by vsync) keeps it at full refresh even
+        // while the mouse is over the title bar or taskbar, where we get no input events.
+        let big = ctx.input(|i| {
+            let v = i.viewport();
+            v.maximized.unwrap_or(false) || v.fullscreen.unwrap_or(false)
+        });
+        if big {
+            ctx.request_repaint();
+        } else if (self.audio.has_track() && !self.audio.is_paused()) || self.scan_rx.is_some() {
             ctx.request_repaint_after(Duration::from_millis(33));
         }
         if self.status.as_ref().map(|(_, t)| t.elapsed() > Duration::from_secs(4)).unwrap_or(false) {
