@@ -544,7 +544,14 @@ impl Aurora {
             let v = i.viewport();
             v.maximized.unwrap_or(false) || v.fullscreen.unwrap_or(false)
         });
-        if big {
+        let focused = ctx.input(|i| i.viewport().focused.unwrap_or(true));
+        if !focused {
+            // Not the active window (e.g. you're in a game): redraw only ~4x/second so the
+            // progress bar stays current, using almost no GPU/CPU.
+            if self.audio.has_track() && !self.audio.is_paused() {
+                ctx.request_repaint_after(Duration::from_millis(250));
+            }
+        } else if big {
             ctx.request_repaint();
         } else if (self.audio.has_track() && !self.audio.is_paused()) || self.scan_rx.is_some() {
             ctx.request_repaint_after(Duration::from_millis(33));
